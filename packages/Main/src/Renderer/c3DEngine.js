@@ -10,7 +10,7 @@ import Capabilities from 'Core/System/Capabilities';
 import { unpack1K } from 'Renderer/LayeredMaterial';
 import Label2DRenderer from 'Renderer/Label2DRenderer';
 import { deprecatedC3DEngineWebGLOptions } from 'Core/Deprecated/Undeprecator';
-import { EffectComposer } from 'postprocessing';
+import { Compositor } from 'Renderer/Postprocessing/Compositor';
 
 /**
  * @import View from 'Core/View'
@@ -72,9 +72,7 @@ class c3DEngine {
             this.renderer.clear();
             if (view._camXR) {
                 this.renderer.render(view.scene, view._camXR);
-            } else if (this.composer.passes.length) {
-                this.composer.render();
-            } else {
+            } else if (!this.compositor.render(view)) {
                 this.renderer.render(view.scene, view.camera3D);
             }
             if (view.tileLayer) {
@@ -93,7 +91,7 @@ class c3DEngine {
             this.fullSizeRenderTarget.setSize(this.width, this.height);
             this.renderer.setSize(this.width, this.height);
             this.label2dRenderer.setSize(this.width, this.height);
-            this.composer.setSize(this.width, this.height);
+            this.compositor.setSize(this.width, this.height);
         }.bind(this);
 
         // Create renderer
@@ -140,17 +138,22 @@ class c3DEngine {
             viewerDiv.appendChild(this.renderer.domElement);
         }
 
-        // Use floating-point render buffer, as radiance/luminance will be stored here.
-        /** @type {EffectComposer} */
-        this.composer = new EffectComposer(this.renderer, {
-            frameBufferType: THREE.HalfFloatType,
-        });
+        /** @type {Compositor} */
+        this.compositor = new Compositor(this.renderer);
+    }
+
+    /**
+     * The scene `EffectComposer`, on which post-processing passes can be added.
+     * @type {import('postprocessing').EffectComposer}
+     */
+    get composer() {
+        return this.compositor.composer;
     }
 
     dispose() {
         this.label2dRenderer.domElement.parentElement?.removeChild(this.label2dRenderer.domElement);
         this.fullSizeRenderTarget.dispose();
-        this.composer.dispose();
+        this.compositor.dispose();
         if (this._shouldDisposeRenderer) {
             this.renderer.domElement.parentElement?.removeChild(this.renderer.domElement);
             this.renderer.dispose();

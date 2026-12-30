@@ -3,6 +3,7 @@ import TinyQueue from 'tinyqueue';
 import GeometryLayer from 'Layer/GeometryLayer';
 import PointsMaterial, { PNTS_MODE, PNTS_SIZE_MODE } from 'Renderer/PointsMaterial';
 import Picking from 'Core/Picking';
+import { POINT_CLOUD_LAYER } from 'Renderer/Postprocessing/PointCloudPass';
 import { computeVisibilityTextureData } from 'Utils/PointCloudUtils';
 
 import type PointCloudNode from 'Core/PointCloudNode';
@@ -276,6 +277,12 @@ abstract class PointCloudLayer<S extends PointCloudSource = PointCloudSource>
 
         this.group = group;
         this.group.name = 'points';
+        // Tag point cloud objects so they can be rendered apart from the rest of the scene.
+        const tagObject = (object: THREE.Object3D) => object.layers.enable(POINT_CLOUD_LAYER);
+        this.group.addEventListener('childadded', (event) => {
+            event.child.traverse(tagObject);
+        });
+        this.group.traverse(tagObject);
         this.object3d.add(this.group);
 
         this.obbes = new THREE.Group();
